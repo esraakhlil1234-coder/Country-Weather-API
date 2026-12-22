@@ -1,83 +1,58 @@
-const readline = require("readline");
-require("dotenv").config();
+const readline = require("readline")
 
-// Create interface to read input from terminal
+const forecast = require("./data/forecast")
+
+const geocode = require("./data/geocode")
+
 const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
-});
+})
 
-// Get API Key from environment variables
-const API_KEY = process.env.WEATHER_API_KEY;
+rl.question("Enter country name: ", (country) => {
 
-// Ask user to enter country name
-rl.question("Please enter a country name: ", async (country) => {
+    if (country.trim() == "") {
 
-    try {
+        console.log("Please enter a country name")
 
-        // Check if API Key exists
-        if (!API_KEY) {
-            throw new Error("API Key is missing. Please check your .env file.");
-        }
+        rl.close()
 
-        // Check if country name is empty
-        if (!country.trim()) {
-            throw new Error("Country name cannot be empty.");
-        }
+    } else {
 
-        console.log("\nFetching weather information...\n");
+        geocode(country, (error, data) => {
 
-        // Send request to WeatherAPI
-        const response = await fetch(
-            `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${encodeURIComponent(country)}`
-        );
+            if (error) {
 
-        // Handle API errors
-        if (response.status === 401 || response.status === 403) {
-            throw new Error("Invalid API Key. Please check your token.");
-        }
+                console.log("ERROR:", error)
 
-        if (response.status === 400) {
-            throw new Error("Country not found. Please enter a valid country name.");
-        }
+            } else {
 
-        if (!response.ok) {
-            throw new Error(`API Error: ${response.status}`);
-        }
+                forecast(data.latitude, data.longitude, (error, data) => {
 
-        // Convert response to JSON
-        const data = await response.json();
+                    if (error) {
 
-        // Extract required information
-        const countryName = data.location.country;
-        const temperature = data.current.temp_c;
-        const latitude = data.location.lat;
-        const longitude = data.location.lon;
+                        console.log("ERROR:", error)
 
-        // Display results
-        console.log("==================================");
-        console.log("       WEATHER INFORMATION");
-        console.log("==================================");
-        console.log(`Country     : ${countryName}`);
-        console.log(`Temperature : ${temperature} °C`);
-        console.log(`Latitude    : ${latitude}`);
-        console.log(`Longitude   : ${longitude}`);
-        console.log("==================================");
+                    } else {
 
-    } catch (error) {
+                        console.log("Country Weather Information")
 
-        // Handle different types of errors
-        if (error.name === "TypeError") {
-            console.log("\nNetwork Error: Please check your internet connection.");
-        } else {
-            console.log(`\nError: ${error.message}`);
-        }
+                        console.log("Temperature:", data.temperature, "C")
 
-    } finally {
+                        console.log("Latitude:", data.latitude)
 
-        // Close terminal interface
-        rl.close();
+                        console.log("Longitude:", data.longitude)
+
+                    }
+
+                    rl.close()
+
+                })
+
+            }
+
+        })
 
     }
 
-});
+})
